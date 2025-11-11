@@ -1,0 +1,78 @@
+AbgeordnetenMap – Vektor-Datenbank mit Pinecone
+===========================================
+
+Projektübersicht
+----------------
+Dieses Projekt wertet die Fragen und Antworten zu Berliner Politiker*innen von Abgeordnetenwatch aus und speichert sie in einer Vektor-Datenbank (Pinecone), um eine semantische Suche zu ermöglichen. Das Ziel ist, Keywords oder Themen schnell zu finden und die relevantesten Q&A-Einträge abzufragen. Später sollen Statistiken und Datenvisualisierungen der Ergenbisse möglich sein.
+
+Verzeichnisstruktur
+------------------
+- json/berlin-test/     : Testdatensatz mit JSON-Dateien pro Politiker*in
+- setup_pinecone.py     : Initialisierung des Pinecone-Indexes
+- upload_qa_data.py     : Skript zum Einlesen der JSON-Dateien, Erzeugen von Embeddings und Hochladen in Pinecone
+- test_query.py         : Skript zum Abfragen des Index
+- query_data.py         : Optionales Abfrageskript für interaktive Nutzung
+- .env                  : Enthält den API-Key (do not commit!)
+
+Installation
+------------
+1. Python 3.9 oder neuer installieren
+2. Virtuelle Umgebung erstellen (optional):
+   python3 -m venv venv
+   source venv/bin/activate
+3. Abhängigkeiten installieren:
+   pip install -r requirements.txt
+   (enthält u. a. pinecone-client, sentence-transformers, tqdm)
+4. .env-Datei anlegen mit:
+   PINECONE_API_KEY=<Pinecone_API_Key>
+
+Setup des Index
+---------------
+1. setup_pinecone.py ausführen:
+   python3 setup_pinecone.py
+   - Erstellt den Index `berlin-politicians` (Dimension 384, Cosine-Metrik, Serverless AWS)
+   - Prüft, ob der Index schon existiert
+
+Daten hochladen
+---------------
+1. upload_qa_data.py ausführen:
+   python3 upload_qa_data.py
+   - Liest JSON-Dateien aus `json/berlin-test/`
+   - Erzeugt Vektor-Embeddings für Fragen und Antworten
+   - Lädt sie in Pinecone hoch
+   - Optional können Metadaten wie `politician_id` gespeichert werden
+
+Testen der Abfrage
+-----------------
+1. test_query.py ausführen:
+   python3 test_query.py
+   - Zeigt Index-Statistiken (Dimension, Vector Count, Index Fullness, Metric, Vector Type)
+   - Führt Beispielabfrage aus (z. B. 'Wohnen')
+   - Score: Cosine-Ähnlichkeit (1 = sehr ähnlich, 0 = wenig ähnlich)
+   - Vector Count: Anzahl der Einträge im Index
+   - Vector Type: z. B. 'dense' für dichte Vektoren
+
+Hintergrund
+-----------
+- Cosine-Similarity misst den Winkel zwischen zwei Vektoren. Je kleiner der Winkel, desto ähnlicher sind sich die Texte semantisch.
+- Dense-Vektoren enthalten kontinuierliche Werte pro Dimension (hier 384), typisch für Embeddings aus Sentence-BERT.
+- Fragen und Antworten zusammenzufassen ermöglicht die Suche im Kontext beider Inhalte.
+
+Filter (optional)
+----------------
+Beim Abfragen können Filter genutzt werden, z. B. nach Politiker-ID oder Themenbereich, um die Ergebnisse einzugrenzen.
+
+Beispiel:
+
+query = "Schule"
+results = index.query(
+    vector=query_embedding,
+    top_k=5,
+    filter={"politician_id": 29180}
+    )
+
+Sicherheit
+----------
+- API-Key wird über `.env` gesetzt und nicht in Git hochgeladen
+- Pinecone-Datenbank nur mit gültigem Key zugänglich
+
